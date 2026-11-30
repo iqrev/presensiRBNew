@@ -22,6 +22,7 @@
     .ck-cam video { object-fit: cover; }
     .ck-cam img { object-fit: cover; transform: scaleX(-1); }
     .ck-oval { position: absolute; left: 50%; top: 46%; width: 62%; max-width: 240px; aspect-ratio: 3 / 4; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.85); border-radius: 50%; pointer-events: none; }
+    .ck-debug { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,.7); color: #A7F3D0; font: 11px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
     .ck-tag { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 99px; font-size: .75rem; font-weight: 600; color: #fff; background: rgba(0,0,0,.6); }
     .ck-status { text-align: center; font-size: .95rem; font-weight: 600; color: var(--gray-700); min-height: 1.4em; }
     .ck-row { display: flex; gap: 10px; }
@@ -71,6 +72,7 @@
             <div class="ck-cam">
                 <video id="camera-video" autoplay playsinline muted></video>
                 <canvas id="camera-preview" class="ck-preview"></canvas>
+                <div class="ck-debug" x-show="debug" x-text="debugText"></div>
                 <div class="ck-oval"></div>
                 <div class="ck-tag" x-text="gpsCoords ? 'GPS OK' : 'Mencari GPS…'"></div>
             </div>
@@ -134,6 +136,10 @@ function attendance() {
         capturedDataUrl: null,
         timers: [],
         previewFrame: null,
+        // Buka /?debug=1 untuk melihat kondisi kamera di layar (untuk lapor masalah).
+        debug: new URLSearchParams(location.search).has('debug'),
+        debugText: '',
+        build: '{{ filemtime(resource_path('views/employee/checkin.blade.php')) }}',
 
         init() {
             const tick = () => {
@@ -188,11 +194,18 @@ function attendance() {
             this.step = 'camera';
             await this.$nextTick();
             const video = document.getElementById('camera-video');
+            // iOS (Safari & Chrome-iOS) wajib playsinline sebelum stream dipasang.
             video.muted = true;
+            video.setAttribute('muted', '');
+            video.setAttribute('playsinline', '');
+            video.setAttribute('webkit-playsinline', '');
             video.playsInline = true;
             video.srcObject = this.stream;
             if (video.readyState < 1) {
-                await new Promise((resolve) => video.addEventListener('loadedmetadata', resolve, { once: true }));
+                await Promise.race([
+                    new Promise((resolve) => video.addEventListener('loadedmetadata', resolve, { once: true })),
+                    new Promise((resolve) => setTimeout(resolve, 3000)),
+                ]);
             }
             await video.play().catch(() => {});
             this.startPreview(video);
@@ -219,6 +232,7 @@ function attendance() {
 
                 if (video.paused) video.play().catch(() => {});
                 const vw = video.videoWidth, vh = video.videoHeight;
+                if (this.debug) this.updateDebug(video, canvas);
                 if (!vw || !vh) return;
 
                 const cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);
@@ -234,6 +248,17 @@ function attendance() {
                 ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
             };
             this.previewFrame = requestAnimationFrame(draw);
+        },
+
+        updateDebug(video, canvas) {
+            const track = this.stream?.getVideoTracks()[0];
+            const st = track?.getSettings?.() || {};
+            this.debugText = [
+                `build ${this.build} · sw ${navigator.serviceWorker?.controller ? 'aktif' : '-'}`,
+                `video ${video.videoWidth}x${video.videoHeight} rs=${video.readyState} paused=${video.paused} t=${video.currentTime.toFixed(1)}`,
+                `track ${track ? `${track.readyState} muted=${track.muted} enabled=${track.enabled} ${st.width || '?'}x${st.height || '?'}@${st.frameRate ? Math.round(st.frameRate) : '?'}` : 'tidak ada'}`,
+                `canvas ${canvas.width}x${canvas.height} · ${navigator.userAgent.match(/(iPhone OS [\d_]+|Android [\d.]+)/)?.[0] || ''} ${/CriOS/.test(navigator.userAgent) ? 'Chrome-iOS' : ''}`,
+            ].join('\n');
         },
 
         getGPS() {
