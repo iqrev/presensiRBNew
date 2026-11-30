@@ -43,7 +43,9 @@ class LeaveAndLatePolicyTest extends TestCase
 
     protected function tearDown(): void
     {
-        File::deleteDirectory(storage_path("app/private/leave-attachments/{$this->employee->id}"));
+        if (isset($this->employee)) {
+            File::deleteDirectory(storage_path("app/private/leave-attachments/{$this->employee->id}"));
+        }
         Carbon::setTestNow();
         parent::tearDown();
     }
@@ -58,10 +60,27 @@ class LeaveAndLatePolicyTest extends TestCase
             ->assertSee('Izin Sakit');
     }
 
+    public function test_kiosk_employee_search_returns_matching_active_employees_only(): void
+    {
+        $other = User::factory()->create(['name' => 'Budiman Sakti', 'jabatan' => 'Staf', 'status' => 'aktif']);
+        $other->assignRole('karyawan');
+        $inactive = User::factory()->create(['name' => 'Budi Nonaktif', 'status' => 'nonaktif']);
+        $inactive->assignRole('karyawan');
+
+        $this->getJson(route('kiosk.leave.employees', ['q' => 'b']))->assertOk()->assertExactJson([]);
+
+        $res = $this->getJson(route('kiosk.leave.employees', ['q' => 'bud']))->assertOk();
+        $this->assertEqualsCanonicalizing(['Budi', 'Budiman Sakti'], array_column($res->json(), 'name'));
+        $this->assertSame(['id', 'name', 'jabatan'], array_keys($res->json()[0])); // tanpa NIK/email
+
+        // Admin tidak ikut muncul.
+        $this->getJson(route('kiosk.leave.employees', ['q' => $this->admin->name]))->assertExactJson([]);
+    }
+
     public function test_kiosk_izin_tidak_masuk_creates_pending_request(): void
     {
         $this->post(route('kiosk.leave.store'), [
-            'nik'        => 'K001',
+            'user_id'    => $this->employee->id,
             'type'       => 'izin',
             'start_date' => today()->addDay()->toDateString(),
             'end_date'   => today()->addDays(2)->toDateString(),
@@ -75,18 +94,18 @@ class LeaveAndLatePolicyTest extends TestCase
         $this->assertSame(2, $leave->duration_days);
     }
 
-    public function test_kiosk_rejects_unknown_or_inactive_nik(): void
+    public function test_kiosk_rejects_unknown_or_inactive_employee(): void
     {
         $this->post(route('kiosk.leave.store'), [
-            'nik' => 'TIDAKADA', 'type' => 'izin', 'reason' => 'x',
+            'user_id' => 999999, 'type' => 'izin', 'reason' => 'x',
             'start_date' => today()->toDateString(), 'end_date' => today()->toDateString(),
-        ])->assertSessionHasErrors('nik');
+        ])->assertSessionHasErrors('user_id');
 
         $this->employee->update(['status' => 'nonaktif']);
         $this->post(route('kiosk.leave.store'), [
-            'nik' => 'K001', 'type' => 'izin', 'reason' => 'x',
+            'user_id' => $this->employee->id, 'type' => 'izin', 'reason' => 'x',
             'start_date' => today()->toDateString(), 'end_date' => today()->toDateString(),
-        ])->assertSessionHasErrors('nik');
+        ])->assertSessionHasErrors('user_id');
 
         $this->assertSame(0, LeaveRequest::count());
     }
@@ -94,7 +113,7 @@ class LeaveAndLatePolicyTest extends TestCase
     public function test_kiosk_sakit_requires_attachment_and_stores_it_privately(): void
     {
         $payload = [
-            'nik' => 'K001', 'type' => 'sakit',
+            'user_id' => $this->employee->id, 'type' => 'sakit',
             'start_date' => today()->subDay()->toDateString(), 'end_date' => today()->toDateString(),
         ];
 
@@ -123,12 +142,12 @@ class LeaveAndLatePolicyTest extends TestCase
         ]);
 
         $this->post(route('kiosk.leave.store'), [
-            'nik' => 'K001', 'type' => 'izin', 'reason' => 'lagi',
+            'user_id' => $this->employee->id, 'type' => 'izin', 'reason' => 'lagi',
             'start_date' => today()->addDay()->toDateString(), 'end_date' => today()->addDays(4)->toDateString(),
         ])->assertSessionHasErrors('start_date');
 
         $this->post(route('kiosk.leave.store'), [
-            'nik' => 'K001', 'type' => 'izin', 'reason' => 'lama',
+            'user_id' => $this->employee->id, 'type' => 'izin', 'reason' => 'lama',
             'start_date' => today()->subDays(30)->toDateString(), 'end_date' => today()->subDays(29)->toDateString(),
         ])->assertSessionHasErrors('start_date');
 

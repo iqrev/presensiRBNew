@@ -10,11 +10,11 @@
     </div>
 
     <!-- Status Filter -->
-    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+    <div class="chip-row">
         @foreach(['pending'=>'<i class="ph ph-hourglass-high"></i> Pending','approved'=>'<i class="ph ph-check"></i> Disetujui','rejected'=>'<i class="ph ph-x"></i> Ditolak','all'=>'<i class="ph ph-list-dashes"></i> Semua'] as $val => $label)
         <a href="{{ route('admin.leave.index', ['status' => $val]) }}"
            class="btn {{ $status === $val ? 'btn-primary' : 'btn-secondary' }}" style="font-size:0.8rem;padding:7px 14px;">
-            {{ $label }}
+            {!! $label !!}
         </a>
         @endforeach
     </div>

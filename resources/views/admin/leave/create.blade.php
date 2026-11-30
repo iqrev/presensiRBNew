@@ -33,7 +33,7 @@
                     @error('type')<div class="form-error">{{ $message }}</div>@enderror
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div class="date-range">
                     <div class="form-group">
                         <label class="form-label">Dari Tanggal <span>*</span></label>
                         <input type="date" name="start_date" class="form-control" value="{{ old('start_date', now()->toDateString()) }}" required>
@@ -54,8 +54,14 @@
 
                 <div class="form-group">
                     <label class="form-label">Lampiran (opsional)</label>
-                    <input type="file" name="attachment" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
-                    <div style="font-size:0.75rem;color:var(--gray-400);margin-top:4px;">Surat dokter / surat keterangan. JPG, PNG, atau PDF, maks 5 MB.</div>
+                    <label class="file-pick" :class="fileName && 'has'" x-data="{ fileName: '' }">
+                        <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf" @change="fileName = $event.target.files[0]?.name || ''">
+                        <i class="ph" :class="fileName ? 'ph-file-check' : 'ph-paperclip'"></i>
+                        <span class="file-pick-text">
+                            <span class="file-pick-name" x-text="fileName || 'Unggah surat dokter / keterangan'"></span>
+                            <span class="file-pick-sub" x-text="fileName ? 'Ketuk untuk mengganti' : 'JPG, PNG, atau PDF · maks 5 MB'"></span>
+                        </span>
+                    </label>
                     @error('attachment')<div class="form-error">{{ $message }}</div>@enderror
                 </div>
 

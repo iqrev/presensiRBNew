@@ -64,6 +64,7 @@
         /* ─────────────── Reset & Base ─────────────── */
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+        [x-cloak] { display: none !important; }
         body {
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* font bawaan HP: tanpa unduhan */
             background: var(--bg-body);
@@ -252,9 +253,25 @@
         .badge-success { background: var(--primary-50); color: var(--primary-dark); }
         .badge-danger  { background: var(--danger-light); color: var(--danger); }
         .badge-gray    { background: var(--gray-100); color: var(--gray-600); }
+        .badge-warning { background: #FEF3C7; color: #92400E; }
+        .badge-info    { background: #E0F2FE; color: #075985; }
 
         /* ─────────────── Forms & Inputs ─────────────── */
         .form-group { margin-bottom: 20px; }
+        .form-error { margin-top: 6px; font-size: 0.8rem; font-weight: 500; color: var(--danger); }
+        .form-hint { margin-top: 4px; font-size: 0.75rem; color: var(--gray-400); }
+        .date-range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+        .date-range .form-control { min-width: 0; padding: 12px 10px; font-size: 0.9rem; }
+        .file-pick { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px dashed var(--gray-300); border-radius: 12px; background: var(--gray-50); cursor: pointer; }
+        .file-pick.has { border-style: solid; border-color: var(--primary); background: var(--primary-50); }
+        .file-pick input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+        .file-pick > i { font-size: 1.6rem; color: var(--primary); flex-shrink: 0; }
+        .file-pick-text { min-width: 0; }
+        .file-pick-name { display: block; font-size: 0.88rem; font-weight: 600; color: var(--gray-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-pick-sub { display: block; font-size: 0.75rem; color: var(--gray-500); }
+        .chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .chip-row::-webkit-scrollbar { display: none; }
+        .chip-row .btn { flex-shrink: 0; white-space: nowrap; }
         .form-label {
             display: block;
             font-size: 0.85rem;
@@ -342,6 +359,19 @@
             border-top-color: white;
             border-radius: 50%;
             animation: spin .7s linear infinite;
+        }
+
+        /* ─────────────── Tombol notifikasi melayang ─────────────── */
+        .push-fab { position: fixed; bottom: 80px; right: 20px; border-radius: 50px; padding: 10px 16px; box-shadow: var(--shadow-lg); z-index: 99; gap: 6px; }
+        .push-fab i { font-size: 1.2rem; }
+
+        /* ─────────────── Smartphone ─────────────── */
+        @media (max-width: 767px) {
+            /* Di HP cukup ikon bulat supaya tidak menutupi konten. */
+            .push-fab { width: 48px; height: 48px; padding: 0; justify-content: center; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+            .push-fab-label { display: none; }
+            .card-body { padding: 16px; }
+            .page-title { font-size: 1.3rem; }
         }
 
         /* ─────────────── Desktop Layout (Sidebar) ─────────────── */
@@ -550,8 +580,8 @@
     
     <!-- Floating Push Subscribe Button -->
     @auth
-    <button id="enable-push-btn" onclick="subscribeToPush()" class="btn btn-primary" style="display:none; position:fixed; bottom: 80px; right: 20px; border-radius: 50px; padding: 10px 16px; box-shadow: var(--shadow-lg); z-index: 99;">
-        <i class="ph ph-bell-ringing" style="font-size: 1.2rem; margin-right: 6px;"></i> Aktifkan Notifikasi
+    <button id="enable-push-btn" onclick="subscribeToPush()" class="btn btn-primary push-fab" title="Aktifkan Notifikasi" aria-label="Aktifkan Notifikasi" style="display:none;">
+        <i class="ph ph-bell-ringing"></i><span class="push-fab-label">Aktifkan Notifikasi</span>
     </button>
     @endauth
 </div>

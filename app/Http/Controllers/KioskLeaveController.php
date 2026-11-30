@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Formulir izin tidak masuk / sakit dari mesin kiosk (tanpa login).
- * Karyawan diidentifikasi lewat NIK; pengajuan masuk dengan status "pending"
+ * Karyawan memilih namanya dari daftar (autocomplete); pengajuan masuk dengan status "pending"
  * dan baru berlaku setelah disetujui admin/HR.
  */
 class KioskLeaveController extends Controller
@@ -28,19 +28,41 @@ class KioskLeaveController extends Controller
         ]);
     }
 
+    /**
+     * Autocomplete nama karyawan untuk formulir kiosk (publik).
+     * Sengaja hanya mengembalikan id, nama, dan jabatan, minimal 2 huruf, maks 8 hasil.
+     */
+    public function employees(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        $employees = User::role('karyawan')->active()
+            ->where('name', 'like', '%' . $q . '%')
+            ->orderBy('name')
+            ->limit(8)
+            ->get(['id', 'name', 'jabatan'])
+            ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'jabatan' => $u->jabatan]);
+
+        return response()->json($employees);
+    }
+
     public function store(Request $request)
     {
         $minDate = today()->subDays(self::BACKDATE_DAYS)->toDateString();
 
         $data = $request->validate([
-            'nik'        => 'required|string|max:20',
+            'user_id'    => 'required|integer',
             'type'       => 'required|in:izin,sakit',
             'start_date' => "required|date|after_or_equal:{$minDate}",
             'end_date'   => 'required|date|after_or_equal:start_date',
             'reason'     => 'required_if:type,izin|nullable|string|max:1000',
             'attachment' => 'required_if:type,sakit|nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ], [
-            'nik.required'              => 'NIK wajib diisi.',
+            'user_id.required'          => 'Ketik nama Anda lalu pilih dari daftar.',
+            'user_id.integer'           => 'Ketik nama Anda lalu pilih dari daftar.',
             'type.required'             => 'Pilih jenis pengajuan.',
             'start_date.after_or_equal' => 'Tanggal mulai paling lambat ' . self::BACKDATE_DAYS . ' hari ke belakang.',
             'end_date.after_or_equal'   => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
@@ -56,9 +78,9 @@ class KioskLeaveController extends Controller
             throw ValidationException::withMessages(['end_date' => 'Pengajuan maksimal ' . self::MAX_DAYS . ' hari.']);
         }
 
-        $user = User::role('karyawan')->active()->where('nik', trim($data['nik']))->first();
+        $user = User::role('karyawan')->active()->find($data['user_id']);
         if (!$user) {
-            throw ValidationException::withMessages(['nik' => 'NIK tidak terdaftar atau akun tidak aktif. Hubungi HR.']);
+            throw ValidationException::withMessages(['user_id' => 'Nama tidak ditemukan atau akun tidak aktif. Hubungi HR.']);
         }
 
         if ($this->leaveService->hasOverlap($user, $start->toDateString(), $end->toDateString())) {

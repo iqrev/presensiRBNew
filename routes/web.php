@@ -46,6 +46,8 @@ Route::post('/absensi/check-in', [AttendanceController::class, 'checkIn'])->name
 Route::post('/absensi/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.checkout')
     ->middleware('throttle:5,10');
 Route::get('/pengajuan-izin', [\App\Http\Controllers\KioskLeaveController::class, 'create'])->name('kiosk.leave.create');
+Route::get('/pengajuan-izin/karyawan', [\App\Http\Controllers\KioskLeaveController::class, 'employees'])->name('kiosk.leave.employees')
+    ->middleware('throttle:60,1');
 Route::post('/pengajuan-izin', [\App\Http\Controllers\KioskLeaveController::class, 'store'])->name('kiosk.leave.store')
     ->middleware('throttle:10,10');
 Route::post('/absensi/diagnostik', [\App\Http\Controllers\FaceDiagnosticsController::class, 'store'])

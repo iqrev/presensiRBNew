@@ -9,7 +9,7 @@
 
     <!-- Work Hours -->
     <div class="card" style="margin-bottom:16px;">
-        <div class="card-header"><i class="ph ph-clock"></i> Jam Kerja</div>
+        <div class="card-header"><span style="display:flex;align-items:center;gap:8px;"><i class="ph ph-clock"></i> Jam Kerja</span></div>
         <div class="card-body">
             <form method="POST" action="{{ route('admin.settings.update') }}">
                 @csrf @method('PUT')
@@ -53,7 +53,7 @@
     <!-- Office Locations -->
     <div class="card">
         <div class="card-header">
-            <i class="ph ph-map-pin"></i> Lokasi Kantor
+            <span style="display:flex;align-items:center;gap:8px;"><i class="ph ph-map-pin"></i> Lokasi Kantor</span>
             <a href="{{ route('admin.lokasi.create') }}" class="btn btn-primary" style="padding:6px 14px;font-size:0.78rem;">+ Tambah</a>
         </div>
         @php $locations = \App\Models\OfficeLocation::latest()->get(); @endphp

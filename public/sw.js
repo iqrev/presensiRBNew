@@ -1,4 +1,4 @@
-const CACHE_NAME = 'absensirb-v2';
+const CACHE_NAME = 'absensirb-v3';
 const STATIC_ASSETS = [
     '/',
     '/manifest.json',
@@ -25,23 +25,44 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-    // Skip non-GET and API/attendance requests (must be fresh)
-    if (event.request.method !== 'GET') return;
-    if (event.request.url.includes('/absensi/check')) return;
-    if (event.request.url.includes('/api/')) return;
+    const request = event.request;
+    if (request.method !== 'GET') return;
 
-    event.respondWith(
-        caches.match(event.request).then((cached) => {
-            const fetchPromise = fetch(event.request)
+    const url = new URL(request.url);
+    const sameOrigin = url.origin === self.location.origin;
+
+    // Data dinamis/privat: selalu langsung ke server, jangan di-cache.
+    if (sameOrigin && /^\/(absensi|api|photos|pengajuan-izin\/karyawan)\b/.test(url.pathname)) return;
+
+    // Halaman HTML: network-first, supaya tampilan & token CSRF selalu terbaru.
+    // Cache hanya dipakai saat offline.
+    if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {
+        event.respondWith(
+            fetch(request)
                 .then((response) => {
-                    if (response && response.status === 200 && response.type === 'basic') {
+                    if (response.ok && sameOrigin && url.pathname === '/') {
                         const clone = response.clone();
-                        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+                        caches.open(CACHE_NAME).then(cache => cache.put(request, clone));
+                    }
+                    return response;
+                })
+                .catch(() => caches.match(request).then(cached => cached || caches.match('/')))
+        );
+        return;
+    }
+
+    // Aset statis (CSS/JS/ikon/model): pakai cache, perbarui di latar belakang.
+    event.respondWith(
+        caches.match(request).then((cached) => {
+            const fetchPromise = fetch(request)
+                .then((response) => {
+                    if (response && response.ok && (response.type === 'basic' || response.type === 'cors')) {
+                        const clone = response.clone();
+                        caches.open(CACHE_NAME).then(cache => cache.put(request, clone));
                     }
                     return response;
                 })
                 .catch(() => cached);
-            // Return cached version immediately, update in background
             return cached || fetchPromise;
         })
     );

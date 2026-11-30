@@ -2,8 +2,35 @@
 @section('title', 'Dashboard Admin')
 
 @section('content')
+<style>
+    .dash-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:24px; }
+    .dash-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; margin-bottom:32px; }
+    .dash-main { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:24px; }
+    @media (max-width: 1023px) {
+        .dash-main { grid-template-columns:minmax(0, 1fr); }
+    }
+    @media (max-width: 767px) {
+        .dash-head { margin-bottom:16px; }
+        .dash-total { padding:6px 12px !important; font-size:0.8rem !important; }
+        .dash-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-bottom:16px; }
+        .dash-stats .stat-card { padding:14px !important; gap:10px !important; align-items:flex-start !important; flex-direction:column; }
+        .dash-stats .stat-card > div:first-child { width:36px !important; height:36px !important; font-size:18px !important; border-radius:10px !important; }
+        .dash-stats .stat-card > div:last-child > div:first-child { font-size:0.75rem !important; margin-bottom:0 !important; }
+        .dash-main { gap:16px; }
+        .dash-main .card { margin-bottom:16px !important; }
+        .dash-main .card-header { padding:14px 16px !important; flex-wrap:wrap; gap:8px; }
+        .dash-main .table th, .dash-main .table td { padding:10px 12px !important; }
+        .dash-main .hide-sm { display:none; }
+        .dash-main td > span { white-space:nowrap; }
+        .dash-main .table-wrap { border:0; border-radius:0; }
+        .changelog-card .card-body { padding:16px !important; }
+        .changelog-content h1 { font-size:1.3rem; }
+        .changelog-content h2 { font-size:1.1rem; }
+        .changelog-content h3 { font-size:1rem; }
+    }
+</style>
 <div class="page-container" style="max-width:1100px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+    <div class="dash-head">
         <div>
             <div class="page-title" style="display:flex; align-items:center; gap:8px;">
                 <i class="ph ph-squares-four" style="color:var(--primary);"></i> Dashboard Admin
@@ -11,7 +38,7 @@
             <div class="page-subtitle">{{ now()->translatedFormat('l, d F Y') }}</div>
         </div>
         <div>
-            <div style="font-size:0.85rem; color:var(--gray-500); background:white; padding:8px 16px; border-radius:999px; border:1px solid var(--gray-200); box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+            <div class="dash-total" style="font-size:0.85rem; color:var(--gray-500); background:white; padding:8px 16px; border-radius:999px; border:1px solid var(--gray-200); box-shadow:0 1px 2px rgba(0,0,0,0.05);">
                 <i class="ph ph-users" style="color:var(--primary); margin-right:4px;"></i> 
                 <span style="font-weight:600; color:var(--gray-800);">{{ $totalKaryawan }}</span> Total Karyawan
             </div>
@@ -19,7 +46,7 @@
     </div>
 
     <!-- Stats Grid -->
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; margin-bottom:32px;">
+    <div class="dash-stats">
         <div class="stat-card" style="border-radius:16px; border:1px solid var(--gray-100); background:white; padding:20px; display:flex; align-items:center; gap:16px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.02);">
             <div style="width:52px; height:52px; border-radius:14px; background:#EFF6FF; color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:24px;">
                 <i class="ph ph-check-circle"></i>
@@ -61,7 +88,7 @@
         </div>
     </div>
 
-    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:24px;">
+    <div class="dash-main">
         <!-- Left Column -->
         <div>
             <!-- Today's Attendances -->
@@ -87,8 +114,8 @@
                             <tr style="background:var(--bg-body); font-size:0.8rem; color:var(--gray-500); text-transform:uppercase; letter-spacing:0.5px;">
                                 <th style="padding:12px 20px; font-weight:600;">Karyawan</th>
                                 <th style="padding:12px 20px; font-weight:600;">Jam Masuk</th>
-                                <th style="padding:12px 20px; font-weight:600;">Jarak</th>
-                                <th style="padding:12px 20px; font-weight:600;">Akurasi Wajah</th>
+                                <th class="hide-sm" style="padding:12px 20px; font-weight:600;">Jarak</th>
+                                <th class="hide-sm" style="padding:12px 20px; font-weight:600;">Akurasi Wajah</th>
                                 <th style="padding:12px 20px; font-weight:600;">Status</th>
                             </tr>
                         </thead>
@@ -100,12 +127,12 @@
                                     <div style="font-size:0.75rem; color:var(--gray-500);">{{ $att->user->jabatan ?? 'Karyawan' }}</div>
                                 </td>
                                 <td style="padding:12px 20px; font-weight:600; color:var(--gray-800);">{{ $att->attendance_time->format('H:i') }}</td>
-                                <td style="padding:12px 20px; color:var(--gray-600); font-size:0.9rem;">
+                                <td class="hide-sm" style="padding:12px 20px; color:var(--gray-600); font-size:0.9rem;">
                                     <div style="display:flex; align-items:center; gap:4px;">
                                         <i class="ph ph-map-pin" style="color:var(--gray-400);"></i> {{ round($att->distance_meter) }} m
                                     </div>
                                 </td>
-                                <td style="padding:12px 20px; color:var(--gray-600); font-size:0.9rem;">
+                                <td class="hide-sm" style="padding:12px 20px; color:var(--gray-600); font-size:0.9rem;">
                                     <div style="display:flex; align-items:center; gap:4px;">
                                         <i class="ph ph-scan" style="color:var(--primary-light);"></i> {{ round($att->face_match_score, 1) }}%
                                     </div>
@@ -262,7 +289,7 @@
 
     <!-- Update Log / Changelog Section -->
     @if(!empty($changelogHtml))
-    <div class="card" style="margin-top:24px; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,0.03); border:1px solid var(--gray-100);">
+    <div class="card changelog-card" style="margin-top:24px; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,0.03); border:1px solid var(--gray-100);">
         <div class="card-header" style="padding:20px; border-bottom:1px solid var(--gray-100); display:flex; align-items:center; gap:8px; font-weight:600; color:var(--gray-800);">
             <i class="ph ph-file-text" style="color:var(--primary); font-size:1.2rem;"></i> Log Pembaruan (Update Log)
         </div>
