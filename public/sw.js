@@ -1,8 +1,8 @@
-const CACHE_NAME = 'absensirb-v1';
+const CACHE_NAME = 'absensirb-v2';
 const STATIC_ASSETS = [
     '/',
     '/manifest.json',
-    'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
+    'https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css',
     'https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js',
 ];
 

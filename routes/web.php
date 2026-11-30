@@ -28,7 +28,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
     // Protected photo access (private storage)
-    Route::get('/photos/{path}', [PhotoController::class, 'show'])->name('photos.show');
+    // base64 can contain "/", so allow it in the parameter
+    Route::get('/photos/{path}', [PhotoController::class, 'show'])->name('photos.show')
+        ->where('path', '.*');
 
     // Push Subscription Routes
     Route::post('/push/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'subscribe'])->name('push.subscribe');
@@ -43,6 +45,9 @@ Route::post('/absensi/check-in', [AttendanceController::class, 'checkIn'])->name
     ->middleware('throttle:5,10'); // 5x per 10 menit
 Route::post('/absensi/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.checkout')
     ->middleware('throttle:5,10');
+Route::post('/absensi/diagnostik', [\App\Http\Controllers\FaceDiagnosticsController::class, 'store'])
+    ->name('attendance.diagnostics')
+    ->middleware('throttle:20,10');
 
 // ─────────────────────────────────────────────
 // Employee Routes (Disabled for Kiosk Mode MVP)

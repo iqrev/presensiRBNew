@@ -52,6 +52,14 @@ return [
 
     'channels' => [
 
+        'face_diagnostics' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/face-diagnostics.log'),
+            'level' => 'info',
+            'days' => 30,
+            'replace_placeholders' => true,
+        ],
+
         'stack' => [
             'driver' => 'stack',
             'channels' => explode(',', (string) env('LOG_STACK', 'single')),

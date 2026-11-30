@@ -15,15 +15,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-    <!-- Google Fonts & Icons -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Icons: hanya varian "regular" (1 font) — lebih ringan daripada script yang memuat 6 varian -->
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 
-    <!-- Alpine.js & SweetAlert2 -->
+    <!-- Alpine.js & SweetAlert2 (defer: tidak memblokir tampilan) -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
         /* ─────────────── Design Tokens ─────────────── */
@@ -68,7 +65,7 @@
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html { font-size: 16px; -webkit-text-size-adjust: 100%; }
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* font bawaan HP: tanpa unduhan */
             background: var(--bg-body);
             color: var(--gray-800);
             line-height: 1.5;
@@ -554,8 +551,10 @@ if ('serviceWorker' in navigator) {
     });
 }
 
-// SweetAlert2 Global Configuration
-const Toast = Swal.mixin({
+// SweetAlert2 dimuat "defer", jadi baru siap saat DOMContentLoaded.
+let Toast;
+document.addEventListener('DOMContentLoaded', function() {
+Toast = Swal.mixin({
     toast: true,
     position: 'top-end',
     showConfirmButton: false,
@@ -565,6 +564,7 @@ const Toast = Swal.mixin({
         toast.addEventListener('mouseenter', Swal.stopTimer)
         toast.addEventListener('mouseleave', Swal.resumeTimer)
     }
+});
 });
 
 document.addEventListener('DOMContentLoaded', function() {

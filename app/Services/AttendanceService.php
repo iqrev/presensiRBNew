@@ -9,7 +9,7 @@ use App\Models\FaceReference;
 use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\File;
 
 class AttendanceService
 {
@@ -84,9 +84,12 @@ class AttendanceService
             }
         }
 
-        // 5. Move temp photo to user folder
-        $finalPath = "attendance-photos/{$user->id}/" . basename($compressed['path']);
-        Storage::move($compressed['path'], $finalPath);
+        // 5. Move temp photo to user folder.
+        // Paths from ImageCompressionService are relative to storage/app (prefixed "private/"),
+        // so move on the real filesystem instead of the "local" disk (whose root is already app/private).
+        $finalPath = "private/attendance-photos/{$user->id}/" . basename($compressed['path']);
+        File::ensureDirectoryExists(storage_path("app/private/attendance-photos/{$user->id}"));
+        File::move($capturedPath, storage_path("app/{$finalPath}"));
 
         // Add watermark
         $this->imageService->addWatermark(storage_path("app/{$finalPath}"), [
