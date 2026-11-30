@@ -39,6 +39,8 @@ class RolesAndPermissionsSeeder extends Seeder
             ['key' => 'jam_masuk',                'value' => '08:00', 'description' => 'Jam masuk kerja (format HH:MM)'],
             ['key' => 'jam_pulang',               'value' => '17:00', 'description' => 'Jam pulang kerja (format HH:MM)'],
             ['key' => 'toleransi_terlambat_menit','value' => '15',    'description' => 'Toleransi keterlambatan dalam menit'],
+            ['key' => 'maks_terlambat_menit',     'value' => '60',    'description' => 'Batas maksimal terlambat per hari dalam menit (0 = nonaktif)'],
+            ['key' => 'maks_terlambat_per_bulan', 'value' => '3',     'description' => 'Batas maksimal jumlah terlambat per bulan (0 = nonaktif)'],
             ['key' => 'nama_kantor',              'value' => 'Kantor Pusat', 'description' => 'Nama kantor untuk laporan'],
         ];
 

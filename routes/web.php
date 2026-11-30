@@ -45,6 +45,9 @@ Route::post('/absensi/check-in', [AttendanceController::class, 'checkIn'])->name
     ->middleware('throttle:5,10'); // 5x per 10 menit
 Route::post('/absensi/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.checkout')
     ->middleware('throttle:5,10');
+Route::get('/pengajuan-izin', [\App\Http\Controllers\KioskLeaveController::class, 'create'])->name('kiosk.leave.create');
+Route::post('/pengajuan-izin', [\App\Http\Controllers\KioskLeaveController::class, 'store'])->name('kiosk.leave.store')
+    ->middleware('throttle:10,10');
 Route::post('/absensi/diagnostik', [\App\Http\Controllers\FaceDiagnosticsController::class, 'store'])
     ->name('attendance.diagnostics')
     ->middleware('throttle:20,10');
@@ -85,6 +88,8 @@ Route::middleware(['auth', 'employee.status', 'role:admin|superadmin'])->prefix(
 
     // Leave requests
     Route::get('/izin', [AdminLeaveController::class, 'index'])->name('leave.index');
+    Route::get('/izin/buat', [AdminLeaveController::class, 'create'])->name('leave.create');
+    Route::post('/izin', [AdminLeaveController::class, 'store'])->name('leave.store');
     Route::patch('/izin/{leaveRequest}/approve', [AdminLeaveController::class, 'approve'])->name('leave.approve');
     Route::patch('/izin/{leaveRequest}/reject', [AdminLeaveController::class, 'reject'])->name('leave.reject');
 

@@ -117,6 +117,12 @@
                                         @else background:#F1F5F9; color:#475569; @endif">
                                         {{ $att->status_label }}
                                     </span>
+                                    @php $menitTelat = $lateMinutes[$att->id] ?? 0; @endphp
+                                    @if($menitTelat > 0)
+                                        <div style="font-size:0.72rem; margin-top:4px; color:{{ $maxLateMinutes > 0 && $menitTelat > $maxLateMinutes ? '#DC2626' : 'var(--gray-500)' }}; font-weight:600;">
+                                            @if($maxLateMinutes > 0 && $menitTelat > $maxLateMinutes)<i class="ph ph-warning"></i> @endif{{ $menitTelat }} menit
+                                        </div>
+                                    @endif
                                 </td>
                             </tr>
                             @endforeach
@@ -162,6 +168,27 @@
 
         <!-- Right Column -->
         <div>
+            <!-- Late limit warning -->
+            @if($lateOverLimit->isNotEmpty())
+            <div class="card" style="margin-bottom:24px; border-radius:16px; border:1px solid #FCD34D; background:#FFFBEB;">
+                <div class="card-header" style="padding:16px 20px; border-bottom:1px solid #FDE68A; display:flex; align-items:center; gap:8px; font-weight:600; color:#92400E;">
+                    <i class="ph ph-warning" style="font-size:1.2rem;"></i> Melewati Batas Terlambat
+                </div>
+                <div style="padding:8px 20px 4px; font-size:0.78rem; color:#92400E;">
+                    Bulan {{ now()->translatedFormat('F Y') }} · batas {{ $maxLatePerMonth }} kali
+                </div>
+                @foreach($lateOverLimit as $row)
+                <div style="padding:10px 20px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #FDE68A;">
+                    <div>
+                        <div style="font-weight:600; font-size:0.88rem; color:var(--gray-900);">{{ $row['user']->name }}</div>
+                        <div style="font-size:0.72rem; color:var(--gray-500);">{{ $row['user']->nik ?? '-' }}</div>
+                    </div>
+                    <span style="font-size:0.75rem; font-weight:700; background:#FEE2E2; color:#B91C1C; padding:3px 10px; border-radius:999px;">{{ $row['count'] }}x terlambat</span>
+                </div>
+                @endforeach
+            </div>
+            @endif
+
             <!-- Pending Leave Requests -->
             <div class="card" style="margin-bottom:24px; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,0.03); border:1px solid var(--gray-100);">
                 <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; padding:20px; border-bottom:1px solid var(--gray-100);">

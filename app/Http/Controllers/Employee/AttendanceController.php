@@ -34,6 +34,7 @@ class AttendanceController extends Controller
                 'face_score'      => round($result['face']->score, 1),
                 'distance'        => round($result['geo']['distance_meter']),
                 'user_name'       => $result['user_name'],
+                'warnings'        => $result['warnings'] ?? [],
             ]);
         }
 

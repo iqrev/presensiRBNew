@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Attendance;
+use App\Models\SystemSetting;
+use App\Models\User;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
+
+/**
+ * Aturan keterlambatan:
+ * - Terlambat  : check-in setelah jam_masuk + toleransi_terlambat_menit.
+ * - Batas menit: maks_terlambat_menit, dihitung dari jam_masuk (0 = nonaktif).
+ * - Batas kali : maks_terlambat_per_bulan, jumlah hari terlambat dalam satu bulan (0 = nonaktif).
+ * Melewati batas hanya memunculkan peringatan, presensi tetap tercatat.
+ */
+class LatePolicyService
+{
+    public const DEFAULT_MAX_MINUTES   = 60;
+    public const DEFAULT_MAX_PER_MONTH = 3;
+
+    public function jamMasuk(): string
+    {
+        return (string) SystemSetting::get('jam_masuk', '08:00');
+    }
+
+    public function tolerance(): int
+    {
+        return (int) SystemSetting::get('toleransi_terlambat_menit', 15);
+    }
+
+    public function maxMinutes(): int
+    {
+        return (int) SystemSetting::get('maks_terlambat_menit', self::DEFAULT_MAX_MINUTES);
+    }
+
+    public function maxPerMonth(): int
+    {
+        return (int) SystemSetting::get('maks_terlambat_per_bulan', self::DEFAULT_MAX_PER_MONTH);
+    }
+
+    /** Batas jam dianggap terlambat (jam_masuk + toleransi), format H:i:s. */
+    public function lateCutoffTime(): string
+    {
+        return Carbon::parse($this->jamMasuk())->addMinutes($this->tolerance())->format('H:i:s');
+    }
+
+    public function isLate(CarbonInterface $checkInTime): bool
+    {
+        return $checkInTime->format('H:i:s') > $this->lateCutoffTime();
+    }
+
+    /** Menit terlambat dihitung dari jam masuk (0 jika masih dalam toleransi). */
+    public function minutesLate(CarbonInterface $checkInTime): int
+    {
+        if (!$this->isLate($checkInTime)) {
+            return 0;
+        }
+
+        $start = Carbon::parse($checkInTime->format('Y-m-d') . ' ' . $this->jamMasuk());
+
+        return (int) floor($start->diffInSeconds($checkInTime, true) / 60);
+    }
+
+    public function exceedsMinuteLimit(CarbonInterface $checkInTime): bool
+    {
+        $max = $this->maxMinutes();
+
+        return $max > 0 && $this->minutesLate($checkInTime) > $max;
+    }
+
+    /** Jumlah hari terlambat karyawan pada bulan dari $month. */
+    public function monthlyLateCount(User $user, ?CarbonInterface $month = null): int
+    {
+        return $this->lateCheckInsQuery($month)->where('user_id', $user->id)->count();
+    }
+
+    /**
+     * Karyawan yang jumlah terlambatnya bulan ini sudah melewati batas.
+     *
+     * @return Collection<int, array{user: User, count: int}>
+     */
+    public function employeesOverMonthlyLimit(?CarbonInterface $month = null): Collection
+    {
+        $max = $this->maxPerMonth();
+        if ($max <= 0) {
+            return collect();
+        }
+
+        $counts = $this->lateCheckInsQuery($month)
+            ->selectRaw('user_id, COUNT(*) as late_count')
+            ->groupBy('user_id')
+            ->havingRaw('COUNT(*) > ?', [$max])
+            ->pluck('late_count', 'user_id');
+
+        if ($counts->isEmpty()) {
+            return collect();
+        }
+
+        return User::whereIn('id', $counts->keys())->orderBy('name')->get()
+            ->map(fn (User $user) => ['user' => $user, 'count' => (int) $counts[$user->id]])
+            ->sortByDesc('count')
+            ->values();
+    }
+
+    /**
+     * Peringatan untuk sebuah check-in yang baru saja tercatat.
+     *
+     * @return string[]
+     */
+    public function warningsFor(Attendance $checkIn): array
+    {
+        if ($checkIn->type !== 'check_in' || $checkIn->status !== 'valid' || !$this->isLate($checkIn->attendance_time)) {
+            return [];
+        }
+
+        $warnings = [];
+        $minutes  = $this->minutesLate($checkIn->attendance_time);
+
+        if ($this->exceedsMinuteLimit($checkIn->attendance_time)) {
+            $warnings[] = "Anda terlambat {$minutes} menit, melewati batas maksimal {$this->maxMinutes()} menit.";
+        }
+
+        $maxPerMonth = $this->maxPerMonth();
+        if ($maxPerMonth > 0) {
+            $count = $this->monthlyLateCount($checkIn->user, $checkIn->attendance_time);
+            if ($count > $maxPerMonth) {
+                $warnings[] = "Ini keterlambatan ke-{$count} bulan ini, melewati batas maksimal {$maxPerMonth} kali. Segera hubungi HR.";
+            } elseif ($count === $maxPerMonth) {
+                $warnings[] = "Ini keterlambatan ke-{$count} bulan ini dan sudah mencapai batas maksimal. Keterlambatan berikutnya akan melewati batas.";
+            }
+        }
+
+        return $warnings;
+    }
+
+    private function lateCheckInsQuery(?CarbonInterface $month)
+    {
+        $month ??= now();
+
+        return Attendance::query()
+            ->checkIn()
+            ->valid()
+            ->whereBetween('attendance_time', [
+                $month->copy()->startOfMonth(),
+                $month->copy()->endOfMonth(),
+            ])
+            ->whereTime('attendance_time', '>', $this->lateCutoffTime());
+    }
+}

@@ -453,6 +453,14 @@
                 <i class="ph ph-file-text nav-icon"></i>
                 <span>Laporan</span>
             </a>
+            <a href="{{ route('admin.leave.index') }}" class="sidebar-item {{ request()->routeIs('admin.leave.*') ? 'active' : '' }}">
+                <i class="ph ph-envelope-open nav-icon"></i>
+                <span>Izin & Sakit</span>
+                @php $pendingLeaveCount = \App\Models\LeaveRequest::where('status', 'pending')->count(); @endphp
+                @if($pendingLeaveCount > 0)
+                    <span style="margin-left:auto;font-size:0.7rem;font-weight:700;background:#FEE2E2;color:#B91C1C;padding:1px 8px;border-radius:999px;">{{ $pendingLeaveCount }}</span>
+                @endif
+            </a>
             <a href="{{ route('admin.settings.index') }}" class="sidebar-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
                 <i class="ph ph-gear nav-icon"></i>
                 <span>Setelan Sistem</span>
@@ -528,6 +536,10 @@
         <a href="{{ route('admin.reports.index') }}" class="nav-item {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}">
             <i class="ph ph-file-text nav-icon"></i>
             <span>Laporan</span>
+        </a>
+        <a href="{{ route('admin.leave.index') }}" class="nav-item {{ request()->routeIs('admin.leave.*') ? 'active' : '' }}">
+            <i class="ph ph-envelope-open nav-icon"></i>
+            <span>Izin</span>
         </a>
         <a href="{{ route('admin.settings.index') }}" class="nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
             <i class="ph ph-gear nav-icon"></i>

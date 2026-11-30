@@ -8,10 +8,11 @@ use App\Models\AttendanceFailureLog;
 use App\Models\LeaveRequest;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Services\LatePolicyService;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(LatePolicyService $latePolicy)
     {
         $totalKaryawan = User::role('karyawan')->active()->count();
 
@@ -52,6 +53,12 @@ class DashboardController extends Controller
             ->where('status', 'manual_request')
             ->latest()->limit(5)->get();
 
+        // Batas maksimal terlambat
+        $lateOverLimit   = $latePolicy->employeesOverMonthlyLimit();
+        $maxLatePerMonth = $latePolicy->maxPerMonth();
+        $maxLateMinutes  = $latePolicy->maxMinutes();
+        $lateMinutes     = $todayAttendances->mapWithKeys(fn ($att) => [$att->id => $latePolicy->minutesLate($att->attendance_time)]);
+
         // Changelog
         $changelogPath = base_path('CHANGELOG.md');
         $changelogHtml = '';
@@ -62,7 +69,8 @@ class DashboardController extends Controller
         return view('admin.dashboard', compact(
             'totalKaryawan', 'todayStats', 'pendingLeaves',
             'failureLogs', 'todayAttendances', 'manualRequests',
-            'jamMasuk', 'changelogHtml'
+            'jamMasuk', 'changelogHtml',
+            'lateOverLimit', 'maxLatePerMonth', 'maxLateMinutes', 'lateMinutes'
         ));
     }
 }

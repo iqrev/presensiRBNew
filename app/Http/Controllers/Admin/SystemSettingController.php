@@ -20,10 +20,13 @@ class SystemSettingController extends Controller
             'jam_masuk'                  => 'required|date_format:H:i',
             'jam_pulang'                 => 'required|date_format:H:i',
             'toleransi_terlambat_menit'  => 'required|integer|min:0|max:120',
+            'maks_terlambat_menit'       => 'required|integer|min:0|max:480',
+            'maks_terlambat_per_bulan'   => 'required|integer|min:0|max:31',
             'nama_kantor'                => 'required|string|max:255',
         ]);
 
-        foreach ($request->only(['jam_masuk', 'jam_pulang', 'toleransi_terlambat_menit', 'nama_kantor']) as $key => $value) {
+        $keys = ['jam_masuk', 'jam_pulang', 'toleransi_terlambat_menit', 'maks_terlambat_menit', 'maks_terlambat_per_bulan', 'nama_kantor'];
+        foreach ($request->only($keys) as $key => $value) {
             SystemSetting::set($key, $value);
         }
 

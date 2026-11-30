@@ -16,6 +16,7 @@ class AttendanceService
     public function __construct(
         private readonly GeofencingService   $geofencingService,
         private readonly ImageCompressionService $imageService,
+        private readonly LatePolicyService $latePolicy,
     ) {}
 
     /**
@@ -124,7 +125,8 @@ class AttendanceService
                 'user_name'  => $user->name,
                 'attendance' => $attendance,
                 'geo'        => $geoResult,
-                'face'       => (object)['score' => $faceScore]
+                'face'       => (object)['score' => $faceScore],
+                'warnings'   => $this->latePolicy->warningsFor($attendance->setRelation('user', $user)),
             ];
         }
 

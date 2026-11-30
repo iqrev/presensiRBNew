@@ -27,6 +27,20 @@
                     <label class="form-label">Toleransi Keterlambatan (menit) <span>*</span></label>
                     <input type="number" name="toleransi_terlambat_menit" class="form-control" value="{{ old('toleransi_terlambat_menit', $settings['toleransi_terlambat_menit']?->value ?? '15') }}" min="0" max="120" required>
                 </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div class="form-group">
+                        <label class="form-label">Maks. Terlambat per Hari (menit) <span>*</span></label>
+                        <input type="number" name="maks_terlambat_menit" class="form-control" value="{{ old('maks_terlambat_menit', $settings['maks_terlambat_menit']?->value ?? \App\Services\LatePolicyService::DEFAULT_MAX_MINUTES) }}" min="0" max="480" required>
+                        <div style="font-size:0.75rem;color:var(--gray-400);margin-top:4px;">Dihitung dari jam masuk. 0 = nonaktif.</div>
+                        @error('maks_terlambat_menit')<div class="form-error">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Maks. Terlambat per Bulan (kali) <span>*</span></label>
+                        <input type="number" name="maks_terlambat_per_bulan" class="form-control" value="{{ old('maks_terlambat_per_bulan', $settings['maks_terlambat_per_bulan']?->value ?? \App\Services\LatePolicyService::DEFAULT_MAX_PER_MONTH) }}" min="0" max="31" required>
+                        <div style="font-size:0.75rem;color:var(--gray-400);margin-top:4px;">Lewat batas: muncul peringatan. 0 = nonaktif.</div>
+                        @error('maks_terlambat_per_bulan')<div class="form-error">{{ $message }}</div>@enderror
+                    </div>
+                </div>
                 <div class="form-group">
                     <label class="form-label">Nama Kantor <span>*</span></label>
                     <input type="text" name="nama_kantor" class="form-control" value="{{ old('nama_kantor', $settings['nama_kantor']?->value ?? '') }}" required>

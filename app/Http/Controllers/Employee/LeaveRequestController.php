@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\LeaveRequest;
-use App\Services\ImageCompressionService;
+use App\Services\LeaveRequestService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class LeaveRequestController extends Controller
 {
-    public function __construct(private readonly ImageCompressionService $imageService) {}
+    public function __construct(private readonly LeaveRequestService $leaveService) {}
 
     public function index()
     {
@@ -39,24 +39,16 @@ class LeaveRequestController extends Controller
             'attachment.required_if'    => 'Surat keterangan sakit dari dokter wajib diunggah untuk izin sakit.',
         ]);
 
-        $attachmentPath = null;
-        if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            if (str_starts_with($file->getMimeType(), 'image/')) {
-                $compressed = $this->imageService->compressAndStore($file, "leave-attachments/" . Auth::id());
-                $attachmentPath = $compressed['path'];
-            } else {
-                // PDF: store as-is
-                $attachmentPath = $file->store("private/leave-attachments/" . Auth::id(), 'local');
-            }
-        }
+        $attachmentPath = $request->hasFile('attachment')
+            ? $this->leaveService->storeAttachment($request->file('attachment'), Auth::user())
+            : null;
 
         LeaveRequest::create([
             'user_id'         => Auth::id(),
             'type'            => $request->type,
             'start_date'      => $request->start_date,
             'end_date'        => $request->end_date,
-            'reason'          => $request->reason,
+            'reason'          => $request->reason ?: ucfirst($request->type),
             'attachment_path' => $attachmentPath,
             'status'          => 'pending',
         ]);

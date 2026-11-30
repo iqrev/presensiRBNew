@@ -24,6 +24,7 @@
     .ck-row .btn { padding: 14px; font-size: 1rem; }
     .ck-msg { padding: 12px; border-radius: 10px; font-size: .9rem; text-align: left; }
     .ck-msg.err { background: var(--danger-light); color: #b91c1c; }
+    .ck-msg.warn { background: #FEF3C7; color: #92400E; font-weight: 600; }
     .ck-msg.info { background: var(--primary-50); color: var(--primary-dark); }
     .ck-res-icon { font-size: 4rem; }
     .ck-res-title { font-size: 1.2rem; font-weight: 700; color: var(--gray-900); }
@@ -53,6 +54,9 @@
                 <div class="ck-msg info" x-show="busy" x-text="notice"></div>
                 <div class="ck-msg err" x-show="error" x-text="error"></div>
                 <div class="ck-res-meta" x-show="!busy && !error">Pastikan berada di kantor, wajah terlihat jelas, dan cahaya cukup.</div>
+                <a href="{{ route('kiosk.leave.create') }}" class="btn btn-secondary btn-full" style="padding:14px;margin-top:8px;">
+                    <i class="ph ph-envelope-simple"></i> Ajukan Izin / Sakit
+                </a>
             </div>
         </div>
     </template>
@@ -92,6 +96,9 @@
                 </div>
                 <div class="ck-res-title" x-text="result.message"></div>
                 <div class="ck-res-meta" x-show="result.success" x-text="'Jam ' + result.time + ' · ' + result.distance + ' m dari kantor'"></div>
+                <template x-for="w in (result.warnings || [])" :key="w">
+                    <div class="ck-msg warn"><i class="ph ph-warning"></i> <span x-text="w"></span></div>
+                </template>
                 <button type="button" class="btn btn-secondary btn-full" style="padding:14px" @click="reset()">
                     <span x-text="result.success ? 'Selesai' : 'Coba Lagi'"></span>
                 </button>
@@ -259,8 +266,9 @@ function attendance() {
                 try { data = await response.json(); } catch (e) { throw new Error('Terjadi kesalahan pada server. Hubungi tim IT.'); }
                 if (!response.ok) throw new Error(data.message || `Gagal memproses presensi (HTTP ${response.status}).`);
 
-                this.result = { success: data.success, message: data.message, time: data.attendance_time || '--', distance: data.distance ?? '--' };
-                if (data.success) this.timers.push(setTimeout(() => this.reset(), 5000));
+                this.result = { success: data.success, message: data.message, time: data.attendance_time || '--', distance: data.distance ?? '--', warnings: data.warnings || [] };
+                // Beri waktu lebih lama untuk membaca peringatan keterlambatan.
+                if (data.success) this.timers.push(setTimeout(() => this.reset(), this.result.warnings.length ? 12000 : 5000));
             } catch (err) {
                 const offline = err instanceof TypeError && err.message === 'Failed to fetch';
                 this.result = { success: false, message: offline ? 'Koneksi terputus. Pastikan HP terhubung ke internet.' : err.message };
