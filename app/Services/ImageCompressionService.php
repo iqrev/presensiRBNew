@@ -88,26 +88,22 @@ class ImageCompressionService
             $image->text($text, $x + 1, $y + 1, function ($font) use ($fontPath) {
                 if (file_exists($fontPath)) {
                     $font->filename($fontPath);
-                } else {
-                    $font->file(3);
                 }
                 $font->size(16);
                 $font->color('#000000');
-                $font->align('left');
-                $font->valign('bottom');
+                // Intervention Image v4: align(horizontal, vertical) menggantikan valign().
+                $font->align('left', 'bottom');
             });
             
             // Draw main text
             $image->text($text, $x, $y, function ($font) use ($fontPath) {
                 if (file_exists($fontPath)) {
                     $font->filename($fontPath);
-                } else {
-                    $font->file(3);
                 }
                 $font->size(16);
                 $font->color('#ffffff');
-                $font->align('left');
-                $font->valign('bottom');
+                // Intervention Image v4: align(horizontal, vertical) menggantikan valign().
+                $font->align('left', 'bottom');
             });
             
             $y -= 25; // Move up for next line
