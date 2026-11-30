@@ -16,7 +16,11 @@
     .ck-big.out { background: var(--gray-800); }
     .ck-big:disabled { opacity: .6; }
     .ck-cam { position: relative; flex: 1; min-height: 300px; border-radius: 14px; overflow: hidden; background: #000; }
-    .ck-cam video, .ck-cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    /* Preview digambar ke <canvas> (dicerminkan di canvas). Video tidak diberi CSS transform:
+       di sebagian HP Android, <video> + transform + WebGL (TF.js) tampil hitam walau frame-nya ada. */
+    .ck-cam video, .ck-cam .ck-preview, .ck-cam img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .ck-cam video { object-fit: cover; }
+    .ck-cam img { object-fit: cover; transform: scaleX(-1); }
     .ck-oval { position: absolute; left: 50%; top: 46%; width: 62%; max-width: 240px; aspect-ratio: 3 / 4; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.85); border-radius: 50%; pointer-events: none; }
     .ck-tag { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 99px; font-size: .75rem; font-weight: 600; color: #fff; background: rgba(0,0,0,.6); }
     .ck-status { text-align: center; font-size: .95rem; font-weight: 600; color: var(--gray-700); min-height: 1.4em; }
@@ -65,7 +69,8 @@
     <template x-if="step === 'camera'">
         <div class="ck-box">
             <div class="ck-cam">
-                <video x-ref="video" id="camera-video" autoplay playsinline muted></video>
+                <video id="camera-video" autoplay playsinline muted></video>
+                <canvas id="camera-preview" class="ck-preview"></canvas>
                 <div class="ck-oval"></div>
                 <div class="ck-tag" x-text="gpsCoords ? 'GPS OK' : 'Mencari GPS…'"></div>
             </div>
@@ -128,6 +133,7 @@ function attendance() {
         livenessDone: false,
         capturedDataUrl: null,
         timers: [],
+        previewFrame: null,
 
         init() {
             const tick = () => {
@@ -181,10 +187,53 @@ function attendance() {
             this.busy = false;
             this.step = 'camera';
             await this.$nextTick();
-            const video = this.$refs.video || document.getElementById('camera-video');
+            const video = document.getElementById('camera-video');
+            video.muted = true;
+            video.playsInline = true;
             video.srcObject = this.stream;
+            if (video.readyState < 1) {
+                await new Promise((resolve) => video.addEventListener('loadedmetadata', resolve, { once: true }));
+            }
             await video.play().catch(() => {});
+            this.startPreview(video);
             this.runLiveness();
+        },
+
+        /**
+         * Gambar frame kamera ke canvas (mirip object-fit: cover + dicerminkan).
+         * Jalur ini sama dengan saat mengambil foto, jadi tetap tampil di HP yang
+         * menampilkan <video> sebagai layar hitam.
+         */
+        startPreview(video) {
+            const canvas = document.getElementById('camera-preview');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d', { alpha: false });
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            let last = 0;
+
+            const draw = (now) => {
+                if (!this.stream || this.step !== 'camera') { this.previewFrame = null; return; }
+                this.previewFrame = requestAnimationFrame(draw);
+                if (now - last < 40) return; // ±25 fps sudah cukup & hemat baterai
+                last = now;
+
+                if (video.paused) video.play().catch(() => {});
+                const vw = video.videoWidth, vh = video.videoHeight;
+                if (!vw || !vh) return;
+
+                const cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);
+                if (!cw || !ch) return;
+                if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+
+                // object-fit: cover
+                const scale = Math.max(cw / vw, ch / vh);
+                const sw = cw / scale, sh = ch / scale;
+                const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+
+                ctx.setTransform(-1, 0, 0, 1, cw, 0); // cermin
+                ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+            };
+            this.previewFrame = requestAnimationFrame(draw);
         },
 
         getGPS() {
@@ -289,6 +338,10 @@ function attendance() {
 
         stopCamera() {
             this.clearTimers();
+            if (this.previewFrame) {
+                cancelAnimationFrame(this.previewFrame);
+                this.previewFrame = null;
+            }
             if (this.stream) {
                 this.stream.getTracks().forEach((t) => t.stop());
                 this.stream = null;
