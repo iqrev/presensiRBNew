@@ -64,6 +64,31 @@ class LatePolicyService
         return (int) floor($start->diffInSeconds($checkInTime, true) / 60);
     }
 
+    /**
+     * Pesan selisih waktu check-in terhadap jam masuk, mis. "Kamu masuk lebih awal 12 menit dari jam masuk (08:00)."
+     * Selisih dibulatkan ke menit penuh (detik diabaikan).
+     *
+     * @return array{text: string, late: bool}
+     */
+    public function punctualityMessage(CarbonInterface $checkInTime): array
+    {
+        $jamMasuk = Carbon::parse($checkInTime->format('Y-m-d') . ' ' . $this->jamMasuk());
+        $label    = $jamMasuk->format('H:i');
+        $diff     = (int) floor($jamMasuk->diffInSeconds($checkInTime, true) / 60);
+
+        if ($diff === 0) {
+            return ['text' => "Kamu masuk tepat waktu sesuai jam masuk ({$label}).", 'late' => false];
+        }
+
+        if ($checkInTime->lessThan($jamMasuk)) {
+            return ['text' => "Kamu masuk lebih awal {$diff} menit dari jam masuk ({$label}).", 'late' => false];
+        }
+
+        $note = $this->isLate($checkInTime) ? '' : ' Masih dalam toleransi.';
+
+        return ['text' => "Kamu telat {$diff} menit dari jam masuk ({$label}).{$note}", 'late' => true];
+    }
+
     public function exceedsMinuteLimit(CarbonInterface $checkInTime): bool
     {
         $max = $this->maxMinutes();

@@ -35,6 +35,7 @@ class AttendanceController extends Controller
                 'distance'        => round($result['geo']['distance_meter']),
                 'user_name'       => $result['user_name'],
                 'warnings'        => $result['warnings'] ?? [],
+                'punctuality'     => $result['punctuality'] ?? null,
             ]);
         }
 

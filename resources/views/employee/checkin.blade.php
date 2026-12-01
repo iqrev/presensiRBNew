@@ -103,6 +103,10 @@
                 </div>
                 <div class="ck-res-title" x-text="result.message"></div>
                 <div class="ck-res-meta" x-show="result.success" x-text="'Jam ' + result.time + ' · ' + result.distance + ' m dari kantor'"></div>
+                <div class="ck-msg" x-show="result.success && result.punctuality" :class="result.punctuality?.late ? 'warn' : 'info'">
+                    <i :class="result.punctuality?.late ? 'ph ph-clock-countdown' : 'ph ph-clock'"></i>
+                    <span x-text="result.punctuality?.text"></span>
+                </div>
                 <template x-for="w in (result.warnings || [])" :key="w">
                     <div class="ck-msg warn"><i class="ph ph-warning"></i> <span x-text="w"></span></div>
                 </template>
@@ -340,7 +344,7 @@ function attendance() {
                 try { data = await response.json(); } catch (e) { throw new Error('Terjadi kesalahan pada server. Hubungi tim IT.'); }
                 if (!response.ok) throw new Error(data.message || `Gagal memproses presensi (HTTP ${response.status}).`);
 
-                this.result = { success: data.success, message: data.message, time: data.attendance_time || '--', distance: data.distance ?? '--', warnings: data.warnings || [] };
+                this.result = { success: data.success, message: data.message, time: data.attendance_time || '--', distance: data.distance ?? '--', warnings: data.warnings || [], punctuality: data.punctuality || null };
                 // Beri waktu lebih lama untuk membaca peringatan keterlambatan.
                 if (data.success) this.timers.push(setTimeout(() => this.reset(), this.result.warnings.length ? 12000 : 5000));
             } catch (err) {

@@ -127,6 +127,9 @@ class AttendanceService
                 'geo'        => $geoResult,
                 'face'       => (object)['score' => $faceScore],
                 'warnings'   => $this->latePolicy->warningsFor($attendance->setRelation('user', $user)),
+                'punctuality' => $type === 'check_in'
+                    ? $this->latePolicy->punctualityMessage($attendance->attendance_time)
+                    : null,
             ];
         }
 
