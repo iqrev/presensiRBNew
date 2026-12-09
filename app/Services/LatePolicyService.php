@@ -14,7 +14,9 @@ use Illuminate\Support\Collection;
  * - Terlambat  : check-in setelah jam_masuk + toleransi_terlambat_menit.
  * - Batas menit: maks_terlambat_menit, dihitung dari jam_masuk (0 = nonaktif).
  * - Batas kali : maks_terlambat_per_bulan, jumlah hari terlambat dalam satu bulan (0 = nonaktif).
- * Melewati batas hanya memunculkan peringatan, presensi tetap tercatat.
+ * Batas menit hanya memunculkan peringatan. Saat jumlah terlambat bulan ini mencapai batas kali,
+ * check-in itu tetap tercatat lalu akses presensi karyawan diblokir (users.late_blocked_at)
+ * sampai admin membuka blokir.
  */
 class LatePolicyService
 {
@@ -103,7 +105,7 @@ class LatePolicyService
     }
 
     /**
-     * Karyawan yang jumlah terlambatnya bulan ini sudah melewati batas.
+     * Karyawan yang jumlah terlambatnya bulan ini sudah mencapai batas.
      *
      * @return Collection<int, array{user: User, count: int}>
      */
@@ -117,7 +119,7 @@ class LatePolicyService
         $counts = $this->lateCheckInsQuery($month)
             ->selectRaw('user_id, COUNT(*) as late_count')
             ->groupBy('user_id')
-            ->havingRaw('COUNT(*) > ?', [$max])
+            ->havingRaw('COUNT(*) >= ?', [$max])
             ->pluck('late_count', 'user_id');
 
         if ($counts->isEmpty()) {
@@ -151,14 +153,34 @@ class LatePolicyService
         $maxPerMonth = $this->maxPerMonth();
         if ($maxPerMonth > 0) {
             $count = $this->monthlyLateCount($checkIn->user, $checkIn->attendance_time);
-            if ($count > $maxPerMonth) {
-                $warnings[] = "Ini keterlambatan ke-{$count} bulan ini, melewati batas maksimal {$maxPerMonth} kali. Segera hubungi HR.";
-            } elseif ($count === $maxPerMonth) {
-                $warnings[] = "Ini keterlambatan ke-{$count} bulan ini dan sudah mencapai batas maksimal. Keterlambatan berikutnya akan melewati batas.";
+            if ($count >= $maxPerMonth) {
+                $warnings[] = "Ini keterlambatan ke-{$count} bulan ini (batas maksimal {$maxPerMonth} kali). Akses presensi Anda dinonaktifkan. Silakan hubungi admin.";
+            } elseif ($count === $maxPerMonth - 1) {
+                $warnings[] = "Ini keterlambatan ke-{$count} bulan ini. Jika terlambat sekali lagi, akses presensi Anda akan dinonaktifkan.";
             }
         }
 
         return $warnings;
+    }
+
+    /**
+     * Blokir akses presensi bila check-in terlambat ini membuat jumlah terlambat bulan ini mencapai batas.
+     */
+    public function blockIfLimitReached(Attendance $checkIn): bool
+    {
+        $max = $this->maxPerMonth();
+        if ($max <= 0 || $checkIn->type !== 'check_in' || $checkIn->status !== 'valid'
+            || !$this->isLate($checkIn->attendance_time)) {
+            return false;
+        }
+
+        if ($this->monthlyLateCount($checkIn->user, $checkIn->attendance_time) < $max) {
+            return false;
+        }
+
+        $checkIn->user->update(['late_blocked_at' => now()]);
+
+        return true;
     }
 
     private function lateCheckInsQuery(?CarbonInterface $month)

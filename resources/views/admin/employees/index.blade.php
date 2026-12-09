@@ -100,7 +100,12 @@
                                     <span class="badge badge-warning">Belum ada</span>
                                 @endif
                             </td>
-                            <td><span class="badge badge-{{ $emp->status === 'aktif' ? 'success' : 'gray' }}">{{ $emp->status === 'aktif' ? 'Aktif' : 'Nonaktif' }}</span></td>
+                            <td>
+                                <span class="badge badge-{{ $emp->status === 'aktif' ? 'success' : 'gray' }}">{{ $emp->status === 'aktif' ? 'Aktif' : 'Nonaktif' }}</span>
+                                @if($emp->isLateBlocked())
+                                    <span class="badge badge-danger" style="margin-top:4px;" title="Diblokir {{ $emp->late_blocked_at->format('d M Y H:i') }}">Presensi diblokir</span>
+                                @endif
+                            </td>
                             <td>
                                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                                     <a href="{{ route('admin.karyawan.show', $emp) }}" class="btn btn-secondary" style="padding:5px 10px;font-size:.75rem;">Detail</a>

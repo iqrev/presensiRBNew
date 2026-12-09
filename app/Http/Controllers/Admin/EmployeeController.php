@@ -176,6 +176,15 @@ class EmployeeController extends Controller
         return back()->with('success', $message);
     }
 
+    public function unblockLate(User $karyawan)
+    {
+        abort_unless($karyawan->hasRole('karyawan'), 404);
+
+        $karyawan->update(['late_blocked_at' => null]);
+
+        return back()->with('success', "Akses presensi {$karyawan->name} telah dibuka kembali.");
+    }
+
     public function destroy(User $karyawan)
     {
         if (auth()->user()->hasRole('superadmin')) {

@@ -207,25 +207,59 @@ class LeaveAndLatePolicyTest extends TestCase
         $this->assertStringContainsString('90 menit', $warnings[0]);
     }
 
-    public function test_monthly_limit_warns_at_and_after_the_limit(): void
+    public function test_monthly_limit_warns_before_and_blocks_at_the_limit(): void
     {
         $policy = app(LatePolicyService::class);
 
-        $this->checkIn('2026-11-02 08:30');
         $this->checkIn('2026-11-03 08:05'); // tidak terlambat
         $this->checkIn('2026-10-30 08:30'); // bulan lain
-        $this->assertSame([], $policy->warningsFor($this->checkIn('2026-11-04 08:30'))); // ke-2
+        $first = $this->checkIn('2026-11-02 08:30');
+        $this->assertSame([], $policy->warningsFor($first));
+        $this->assertFalse($policy->blockIfLimitReached($first));
 
-        $atLimit = $policy->warningsFor($this->checkIn('2026-11-05 08:30')); // ke-3
-        $this->assertStringContainsString('mencapai batas', $atLimit[0]);
+        $second = $this->checkIn('2026-11-04 08:30');
+        $this->assertStringContainsString('sekali lagi', $policy->warningsFor($second)[0]);
+        $this->assertFalse($policy->blockIfLimitReached($second));
+        $this->assertFalse($this->employee->fresh()->isLateBlocked());
 
-        $over = $policy->warningsFor($this->checkIn('2026-11-06 08:30')); // ke-4
-        $this->assertStringContainsString('ke-4', $over[0]);
-        $this->assertStringContainsString('melewati batas maksimal 3 kali', $over[0]);
+        $third = $this->checkIn('2026-11-05 08:30');
+        $warning = $policy->warningsFor($third)[0];
+        $this->assertStringContainsString('ke-3', $warning);
+        $this->assertStringContainsString('hubungi admin', $warning);
+        $this->assertTrue($policy->blockIfLimitReached($third));
+        $this->assertTrue($this->employee->fresh()->isLateBlocked());
 
         $list = $policy->employeesOverMonthlyLimit(Carbon::parse('2026-11-15'));
         $this->assertCount(1, $list);
-        $this->assertSame(4, $list[0]['count']);
+        $this->assertSame(3, $list[0]['count']);
+    }
+
+    public function test_on_time_check_in_never_blocks(): void
+    {
+        $policy = app(LatePolicyService::class);
+        foreach (['02', '03', '04'] as $day) {
+            $this->checkIn("2026-11-{$day} 08:30");
+        }
+        $this->employee->update(['late_blocked_at' => null]);
+
+        $this->assertFalse($policy->blockIfLimitReached($this->checkIn('2026-11-05 08:05')));
+        $this->assertFalse($this->employee->fresh()->isLateBlocked());
+    }
+
+    public function test_admin_can_unblock_late_blocked_employee(): void
+    {
+        $this->employee->update(['late_blocked_at' => now()]);
+
+        $this->actingAs($this->admin)->get(route('admin.karyawan.show', $this->employee))
+            ->assertOk()
+            ->assertSee('Buka Blokir Presensi');
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.karyawan.unblock', $this->employee))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertFalse($this->employee->fresh()->isLateBlocked());
     }
 
     public function test_zero_disables_limits(): void
@@ -239,6 +273,7 @@ class LeaveAndLatePolicyTest extends TestCase
         }
 
         $this->assertSame([], $policy->warningsFor($last));
+        $this->assertFalse($policy->blockIfLimitReached($last));
         $this->assertTrue($policy->employeesOverMonthlyLimit(Carbon::parse('2026-11-15'))->isEmpty());
     }
 
@@ -251,7 +286,7 @@ class LeaveAndLatePolicyTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Melewati Batas Terlambat')
+            ->assertSee('Mencapai Batas Terlambat')
             ->assertSee('4x terlambat');
     }
 

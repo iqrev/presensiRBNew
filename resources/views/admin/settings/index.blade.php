@@ -37,7 +37,7 @@
                     <div class="form-group">
                         <label class="form-label">Maks. Terlambat per Bulan (kali) <span>*</span></label>
                         <input type="number" name="maks_terlambat_per_bulan" class="form-control" value="{{ old('maks_terlambat_per_bulan', $settings['maks_terlambat_per_bulan']?->value ?? \App\Services\LatePolicyService::DEFAULT_MAX_PER_MONTH) }}" min="0" max="31" required>
-                        <div style="font-size:0.75rem;color:var(--gray-400);margin-top:4px;">Lewat batas: muncul peringatan. 0 = nonaktif.</div>
+                        <div style="font-size:0.75rem;color:var(--gray-400);margin-top:4px;">Saat mencapai batas, akses presensi diblokir sampai dibuka admin. 0 = nonaktif.</div>
                         @error('maks_terlambat_per_bulan')<div class="form-error">{{ $message }}</div>@enderror
                     </div>
                 </div>

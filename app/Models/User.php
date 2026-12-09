@@ -23,6 +23,7 @@ class User extends Authenticatable
         'department',
         'phone',
         'status',
+        'late_blocked_at',
         'biometric_consent_at',
     ];
 
@@ -36,6 +37,7 @@ class User extends Authenticatable
         return [
             'email_verified_at'      => 'datetime',
             'biometric_consent_at'   => 'datetime',
+            'late_blocked_at'        => 'datetime',
             'password'               => 'hashed',
         ];
     }
@@ -68,6 +70,11 @@ class User extends Authenticatable
     }
 
     // Helpers
+    public function isLateBlocked(): bool
+    {
+        return $this->late_blocked_at !== null;
+    }
+
     public function hasGivenBiometricConsent(): bool
     {
         return $this->biometric_consent_at !== null;

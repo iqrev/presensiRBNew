@@ -64,6 +64,14 @@ class AttendanceService
             ];
         }
 
+        if ($type === 'check_in' && $user->isLateBlocked()) {
+            $this->imageService->delete($compressed['path']);
+            return [
+                'success' => false,
+                'reason'  => "Halo {$user->name}, akses presensi Anda dinonaktifkan karena sudah mencapai batas keterlambatan bulan ini. Silakan hubungi admin.",
+            ];
+        }
+
         // Convert distance to a simulated confidence score (0-100) for logging purposes
         // 0.0 distance = 100% score, 0.5 distance = ~80% score
         $faceScore = max(0, 100 - ($bestDistance * 40));
@@ -127,6 +135,9 @@ class AttendanceService
                 'photo_size_kb'    => $compressed['size_kb'],
                 'status'           => 'valid',
             ]);
+            $attendance->setRelation('user', $user);
+            $warnings = $this->latePolicy->warningsFor($attendance);
+            $this->latePolicy->blockIfLimitReached($attendance);
 
             return [
                 'success'    => true,
@@ -134,7 +145,7 @@ class AttendanceService
                 'attendance' => $attendance,
                 'geo'        => $geoResult,
                 'face'       => (object)['score' => $faceScore],
-                'warnings'   => $this->latePolicy->warningsFor($attendance->setRelation('user', $user)),
+                'warnings'   => $warnings,
                 'punctuality' => $type === 'check_in'
                     ? $this->latePolicy->punctualityMessage($attendance->attendance_time)
                     : null,

@@ -10,6 +10,18 @@
         </div>
     </div>
 
+    @if($karyawan->isLateBlocked())
+    <div class="card" style="margin-bottom:16px;background:#FEF2F2;border:1px solid #FECACA;">
+        <div class="card-body" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.875rem;color:#991B1B;">
+            <div><i class="ph ph-lock"></i> Akses presensi diblokir sejak {{ $karyawan->late_blocked_at->translatedFormat('d M Y H:i') }} karena mencapai batas keterlambatan bulan ini.</div>
+            <form action="{{ route('admin.karyawan.unblock', $karyawan) }}" method="POST" onsubmit="return confirm(@js('Buka blokir presensi ' . $karyawan->name . '? Jika terlambat lagi bulan ini, akses akan diblokir kembali.'));" style="margin:0;">
+                @csrf @method('PATCH')
+                <button type="submit" class="btn" style="border:none;background:#D1FAE5;color:#065F46;"><i class="ph ph-lock-open"></i> Buka Blokir Presensi</button>
+            </form>
+        </div>
+    </div>
+    @endif
+
     @if($karyawan->status === 'nonaktif')
     <div class="card" style="margin-bottom:16px;background:#F3F4F6;border:1px solid #E5E7EB;">
         <div class="card-body" style="font-size:.875rem;color:var(--gray-600);"><i class="ph ph-info"></i> Akun ini nonaktif: tidak bisa login, presensi di kiosk, atau mengajukan izin. Data kehadiran lama tetap tersimpan.</div>

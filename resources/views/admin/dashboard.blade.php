@@ -199,7 +199,7 @@
             @if($lateOverLimit->isNotEmpty())
             <div class="card" style="margin-bottom:24px; border-radius:16px; border:1px solid #FCD34D; background:#FFFBEB;">
                 <div class="card-header" style="padding:16px 20px; border-bottom:1px solid #FDE68A; display:flex; align-items:center; gap:8px; font-weight:600; color:#92400E;">
-                    <i class="ph ph-warning" style="font-size:1.2rem;"></i> Melewati Batas Terlambat
+                    <i class="ph ph-warning" style="font-size:1.2rem;"></i> Mencapai Batas Terlambat
                 </div>
                 <div style="padding:8px 20px 4px; font-size:0.78rem; color:#92400E;">
                     Bulan {{ now()->translatedFormat('F Y') }} · batas {{ $maxLatePerMonth }} kali
@@ -207,8 +207,8 @@
                 @foreach($lateOverLimit as $row)
                 <div style="padding:10px 20px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #FDE68A;">
                     <div>
-                        <div style="font-weight:600; font-size:0.88rem; color:var(--gray-900);">{{ $row['user']->name }}</div>
-                        <div style="font-size:0.72rem; color:var(--gray-500);">{{ $row['user']->nik ?? '-' }}</div>
+                        <a href="{{ route('admin.karyawan.show', $row['user']) }}" style="font-weight:600; font-size:0.88rem; color:var(--gray-900); text-decoration:none;">{{ $row['user']->name }}</a>
+                        <div style="font-size:0.72rem; color:var(--gray-500);">{{ $row['user']->nik ?? '-' }}{{ $row['user']->isLateBlocked() ? ' · Presensi diblokir' : '' }}</div>
                     </div>
                     <span style="font-size:0.75rem; font-weight:700; background:#FEE2E2; color:#B91C1C; padding:3px 10px; border-radius:999px;">{{ $row['count'] }}x terlambat</span>
                 </div>
