@@ -106,6 +106,15 @@
                                     <a href="{{ route('admin.karyawan.show', $emp) }}" class="btn btn-secondary" style="padding:5px 10px;font-size:.75rem;">Detail</a>
                                     <a href="{{ route('admin.face.index', $emp) }}" class="btn btn-primary" style="padding:5px 10px;font-size:.75rem;"><i class="ph ph-camera"></i> Foto</a>
                                     <a href="{{ route('admin.karyawan.edit', $emp) }}" class="btn btn-secondary" style="padding:5px 10px;font-size:.75rem;">Edit</a>
+                                    <form action="{{ route('admin.karyawan.status', $emp) }}" method="POST" onsubmit="return confirm(@js($emp->status === 'aktif' ? 'Nonaktifkan akun ' . $emp->name . '? Karyawan ini tidak akan bisa presensi atau mengajukan izin.' : 'Aktifkan kembali akun ' . $emp->name . '?'));" style="margin:0;">
+                                        @csrf @method('PATCH')
+                                        <input type="hidden" name="status" value="{{ $emp->status === 'aktif' ? 'nonaktif' : 'aktif' }}">
+                                        @if($emp->status === 'aktif')
+                                            <button type="submit" class="btn" style="padding:5px 10px;font-size:.75rem;border-radius:6px;border:none;background:#FEF3C7;color:#92400E;"><i class="ph ph-prohibit"></i> Nonaktifkan</button>
+                                        @else
+                                            <button type="submit" class="btn" style="padding:5px 10px;font-size:.75rem;border-radius:6px;border:none;background:#D1FAE5;color:#065F46;"><i class="ph ph-check-circle"></i> Aktifkan</button>
+                                        @endif
+                                    </form>
                                     @role('superadmin')
                                     <form action="{{ route('admin.karyawan.destroy', $emp) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus permanen {{ $emp->name }}? Data kehadiran dan info terkait juga akan terhapus.');" style="margin:0;">
                                         @csrf @method('DELETE')

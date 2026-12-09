@@ -159,6 +159,23 @@ class EmployeeController extends Controller
             ->with('success', 'Data karyawan berhasil diperbarui.');
     }
 
+    public function toggleStatus(Request $request, User $karyawan)
+    {
+        abort_unless($karyawan->hasRole('karyawan'), 404);
+
+        $data = $request->validate([
+            'status' => 'required|in:aktif,nonaktif',
+        ]);
+
+        $karyawan->update(['status' => $data['status']]);
+
+        $message = $data['status'] === 'aktif'
+            ? "Akun {$karyawan->name} telah diaktifkan kembali."
+            : "Akun {$karyawan->name} telah dinonaktifkan. Karyawan ini tidak bisa lagi melakukan presensi atau mengajukan izin.";
+
+        return back()->with('success', $message);
+    }
+
     public function destroy(User $karyawan)
     {
         if (auth()->user()->hasRole('superadmin')) {

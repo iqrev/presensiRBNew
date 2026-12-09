@@ -10,6 +10,12 @@
         </div>
     </div>
 
+    @if($karyawan->status === 'nonaktif')
+    <div class="card" style="margin-bottom:16px;background:#F3F4F6;border:1px solid #E5E7EB;">
+        <div class="card-body" style="font-size:.875rem;color:var(--gray-600);"><i class="ph ph-info"></i> Akun ini nonaktif: tidak bisa login, presensi di kiosk, atau mengajukan izin. Data kehadiran lama tetap tersimpan.</div>
+    </div>
+    @endif
+
     <!-- Profile Card -->
     <div class="card" style="margin-bottom:16px;">
         <div class="card-body">
@@ -23,6 +29,15 @@
             <div style="display:flex;gap:8px;margin-top:16px;">
                 <a href="{{ route('admin.karyawan.edit', $karyawan) }}" class="btn btn-primary" style="flex:1;justify-content:center;"><i class="ph ph-pencil-simple"></i> Edit</a>
                 <a href="{{ route('admin.face.index', $karyawan) }}" class="btn btn-secondary" style="flex:1;justify-content:center;"><i class="ph ph-camera"></i> Foto Wajah ({{ $karyawan->faceReferences->count() }})</a>
+                <form action="{{ route('admin.karyawan.status', $karyawan) }}" method="POST" onsubmit="return confirm(@js($karyawan->status === 'aktif' ? 'Nonaktifkan akun ' . $karyawan->name . '? Karyawan ini tidak akan bisa presensi atau mengajukan izin.' : 'Aktifkan kembali akun ' . $karyawan->name . '?'));" style="margin:0; flex:1; display:flex;">
+                    @csrf @method('PATCH')
+                    <input type="hidden" name="status" value="{{ $karyawan->status === 'aktif' ? 'nonaktif' : 'aktif' }}">
+                    @if($karyawan->status === 'aktif')
+                        <button type="submit" class="btn" style="width:100%; justify-content:center; border:none; background:#FEF3C7; color:#92400E;"><i class="ph ph-prohibit"></i> Nonaktifkan</button>
+                    @else
+                        <button type="submit" class="btn" style="width:100%; justify-content:center; border:none; background:#D1FAE5; color:#065F46;"><i class="ph ph-check-circle"></i> Aktifkan</button>
+                    @endif
+                </form>
                 @role('superadmin')
                 <form action="{{ route('admin.karyawan.destroy', $karyawan) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus permanen data {{ $karyawan->name }}? Data kehadiran dan info terkait juga akan ikut terhapus.');" style="margin:0; flex:1; display:flex;">
                     @csrf @method('DELETE')

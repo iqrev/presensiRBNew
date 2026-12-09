@@ -56,6 +56,14 @@ class AttendanceService
             return ['success' => false, 'reason' => 'Data karyawan tidak ditemukan. Silakan lapor HR.'];
         }
 
+        if ($user->status !== 'aktif') {
+            $this->imageService->delete($compressed['path']);
+            return [
+                'success' => false,
+                'reason'  => "Akun {$user->name} sedang nonaktif. Silakan hubungi HR.",
+            ];
+        }
+
         // Convert distance to a simulated confidence score (0-100) for logging purposes
         // 0.0 distance = 100% score, 0.5 distance = ~80% score
         $faceScore = max(0, 100 - ($bestDistance * 40));

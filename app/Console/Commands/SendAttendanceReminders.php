@@ -28,7 +28,7 @@ class SendAttendanceReminders extends Command
         $reminderMasukTime = $jamMasuk->copy()->subMinutes(15)->format('H:i');
         $reminderPulangTime = $jamPulang->copy()->subMinutes(15)->format('H:i');
 
-        $users = User::role('karyawan')->whereHas('pushSubscriptions')->get();
+        $users = User::role('karyawan')->active()->whereHas('pushSubscriptions')->get();
 
         if ($currentTime === $reminderMasukTime) {
             foreach ($users as $user) {
