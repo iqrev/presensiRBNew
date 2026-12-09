@@ -58,13 +58,13 @@ class ReportController extends Controller
 
     public function exportExcel(Request $request)
     {
-        $employees = User::role('karyawan')->get(['id', 'department']);
+        $employees = User::role('karyawan')->get(['id', 'department', 'status']);
         $departments = $employees->pluck('department')->filter()->unique()->values();
         $filters = $this->validatedFilters($request, $employees, $departments);
 
         return Excel::download(
             new \App\Exports\AttendanceExport(
-                $filters['start'], $filters['end'], $filters['user_id'], $filters['department'], $filters['arrival']
+                $filters['start'], $filters['end'], $filters['user_id'], $filters['department'], $filters['arrival'], $filters['employee_status']
             ),
             "laporan-presensi-{$filters['start']}-{$filters['end']}.xlsx"
         );
@@ -97,6 +97,7 @@ class ReportController extends Controller
             'user_id' => 'all',
             'department' => 'all',
             'arrival' => 'all',
+            'employee_status' => 'aktif',
         ];
         $input = array_merge($defaults, array_filter(
             $request->only(array_keys($defaults)),
@@ -110,6 +111,7 @@ class ReportController extends Controller
             'user_id' => ['required', Rule::in(array_merge(['all'], $employees->pluck('id')->map(fn ($id) => (string) $id)->all()))],
             'department' => ['required', Rule::in(array_merge(['all'], $departments->map(fn ($value) => (string) $value)->all()))],
             'arrival' => ['required', Rule::in(['all', 'on_time', 'late', 'absent', 'leave'])],
+            'employee_status' => ['required', Rule::in(['aktif', 'nonaktif', 'all'])],
         ]);
     }
 
@@ -126,6 +128,10 @@ class ReportController extends Controller
             'leave' => 'Izin / Sakit / Cuti',
             default => 'Semua status',
         };
-        return implode(' · ', [$employeeName, $department, $arrival]);
+        $parts = [$employeeName, $department, $arrival];
+        if ($filters['user_id'] === 'all' && $filters['employee_status'] !== 'all') {
+            $parts[] = $filters['employee_status'] === 'aktif' ? 'Karyawan aktif' : 'Karyawan nonaktif';
+        }
+        return implode(' · ', $parts);
     }
 }

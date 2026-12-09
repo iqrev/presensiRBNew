@@ -10,7 +10,7 @@
     .report-presets a { font-size:.78rem; padding:6px 11px; border-radius:999px; background:#f1f5f9; color:#475569; text-decoration:none; }
     .report-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:end; gap:12px; }
     .report-filters .form-group { min-width:0; margin:0; }
-    .report-filters .employee-field, .report-filters .department-field, .report-filters .arrival-field { grid-column:span 2; }
+    .report-filters .employee-field, .report-filters .arrival-field { grid-column:span 2; }
     .report-filters .filter-buttons { grid-column:1/-1; display:flex; justify-content:flex-end; gap:8px; }
     .report-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:16px 0; }
     .report-kpi { padding:14px 16px; border:1px solid var(--gray-100); border-radius:16px; background:linear-gradient(145deg,#fff,#f8fafc); }
@@ -58,6 +58,14 @@
                     @foreach($employees as $employee)
                         <option value="{{ $employee->id }}" @selected($filters['user_id'] == $employee->id)>{{ $employee->name }}{{ $employee->status === 'nonaktif' ? ' (Nonaktif)' : '' }}</option>
                     @endforeach
+                </select>
+            </div>
+            <div class="form-group status-field">
+                <label class="form-label" for="report-employee-status">Status karyawan</label>
+                <select id="report-employee-status" name="employee_status" class="form-control">
+                    <option value="aktif" @selected($filters['employee_status'] === 'aktif')>Aktif</option>
+                    <option value="nonaktif" @selected($filters['employee_status'] === 'nonaktif')>Nonaktif</option>
+                    <option value="all" @selected($filters['employee_status'] === 'all')>Semua</option>
                 </select>
             </div>
             <div class="form-group department-field">

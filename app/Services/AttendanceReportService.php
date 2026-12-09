@@ -29,11 +29,7 @@ class AttendanceReportService
         $startDate = Carbon::parse($filters['start']);
         $endDate = Carbon::parse($filters['end']);
 
-        // Filter target employees
-        $targetEmployees = $employees
-            ->when($filters['user_id'] !== 'all', fn ($rows) => $rows->where('id', (int) $filters['user_id']))
-            ->when($filters['department'] !== 'all', fn ($rows) => $rows->where('department', $filters['department']))
-            ->values();
+        $targetEmployees = $this->targetEmployees($filters, $employees);
 
         if ($targetEmployees->isEmpty()) {
             return collect();
@@ -152,7 +148,34 @@ class AttendanceReportService
             }
         }
 
-        return $timeline;
+        return $this->sortNewestCheckInFirst($timeline);
+    }
+
+    /**
+     * Karyawan yang masuk laporan. Filter status akun hanya berlaku saat "Semua karyawan",
+     * supaya karyawan nonaktif tetap bisa dilihat bila dipilih langsung.
+     */
+    private function targetEmployees(array $filters, Collection $employees): Collection
+    {
+        $employeeStatus = $filters['employee_status'] ?? 'all';
+
+        return $employees
+            ->when($filters['user_id'] !== 'all', fn ($rows) => $rows->where('id', (int) $filters['user_id']))
+            ->when($filters['user_id'] === 'all' && $employeeStatus !== 'all', fn ($rows) => $rows->where('status', $employeeStatus))
+            ->when($filters['department'] !== 'all', fn ($rows) => $rows->where('department', $filters['department']))
+            ->values();
+    }
+
+    /**
+     * Tanggal terbaru dulu; dalam satu tanggal, jam check-in terbaru dulu,
+     * lalu baris tanpa check-in (izin/tidak hadir/libur) urut nama.
+     */
+    private function sortNewestCheckInFirst(Collection $timeline): Collection
+    {
+        return $timeline->sort(function (array $a, array $b) {
+            return [$b['date'], $b['checkin']?->attendance_time?->timestamp ?? 0, $a['user']->name]
+                <=> [$a['date'], $a['checkin']?->attendance_time?->timestamp ?? 0, $b['user']->name];
+        })->values();
     }
 
     /**
@@ -177,10 +200,7 @@ class AttendanceReportService
      */
     public function buildSummary(array $filters, Collection $employees, Collection $fullTimeline): array
     {
-        $targetEmployees = $employees
-            ->when($filters['user_id'] !== 'all', fn ($rows) => $rows->where('id', (int) $filters['user_id']))
-            ->when($filters['department'] !== 'all', fn ($rows) => $rows->where('department', $filters['department']))
-            ->values();
+        $targetEmployees = $this->targetEmployees($filters, $employees);
 
         $groupedByUser = $fullTimeline->groupBy(fn ($item) => $item['user']->id);
 

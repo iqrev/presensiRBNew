@@ -19,6 +19,7 @@ class AttendanceExport implements FromCollection, WithHeadings, WithStyles, Shou
         private readonly string $userId = 'all',
         private readonly string $department = 'all',
         private readonly string $arrival = 'all',
+        private readonly string $employeeStatus = 'all',
     ) {}
 
     public function collection()
@@ -32,6 +33,7 @@ class AttendanceExport implements FromCollection, WithHeadings, WithStyles, Shou
             'user_id' => $this->userId,
             'department' => $this->department,
             'arrival' => $this->arrival,
+            'employee_status' => $this->employeeStatus,
         ];
 
         $timeline = $service->getDailyTimeline($filters, $employees);
