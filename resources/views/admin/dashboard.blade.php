@@ -195,6 +195,28 @@
 
         <!-- Right Column -->
         <div>
+            <!-- Blocked attendance access -->
+            @if($blockedEmployees->isNotEmpty())
+            <div class="card" style="margin-bottom:24px; border-radius:16px; border:1px solid #FECACA; background:#FEF2F2;">
+                <div class="card-header" style="padding:16px 20px; border-bottom:1px solid #FECACA; display:flex; align-items:center; gap:8px; font-weight:600; color:#991B1B;">
+                    <i class="ph ph-lock" style="font-size:1.2rem;"></i> Presensi Diblokir
+                    <span style="margin-left:auto; font-size:0.75rem; background:#FEE2E2; color:#B91C1C; padding:2px 8px; border-radius:999px;">{{ $blockedEmployees->count() }}</span>
+                </div>
+                @foreach($blockedEmployees as $blocked)
+                <div style="padding:10px 20px; display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid #FECACA;">
+                    <div style="min-width:0;">
+                        <a href="{{ route('admin.karyawan.show', $blocked) }}" style="font-weight:600; font-size:0.88rem; color:var(--gray-900); text-decoration:none;">{{ $blocked->name }}</a>
+                        <div style="font-size:0.72rem; color:var(--gray-500);">Sejak {{ $blocked->late_blocked_at->translatedFormat('d M Y H:i') }}</div>
+                    </div>
+                    <form action="{{ route('admin.karyawan.unblock', $blocked) }}" method="POST" onsubmit="return confirm(@js('Buka blokir presensi ' . $blocked->name . '? Jika terlambat lagi bulan ini, akses akan diblokir kembali.'));" style="margin:0;">
+                        @csrf @method('PATCH')
+                        <button type="submit" class="btn" style="padding:5px 10px; font-size:.75rem; border-radius:6px; border:none; background:#D1FAE5; color:#065F46; white-space:nowrap;"><i class="ph ph-lock-open"></i> Buka Blokir</button>
+                    </form>
+                </div>
+                @endforeach
+            </div>
+            @endif
+
             <!-- Late limit warning -->
             @if($lateOverLimit->isNotEmpty())
             <div class="card" style="margin-bottom:24px; border-radius:16px; border:1px solid #FCD34D; background:#FFFBEB;">

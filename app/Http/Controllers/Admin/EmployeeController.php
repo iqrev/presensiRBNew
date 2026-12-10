@@ -14,7 +14,7 @@ class EmployeeController extends Controller
     {
         $filters = $request->validate([
             'q' => 'nullable|string|max:100',
-            'status' => 'nullable|in:all,aktif,nonaktif',
+            'status' => 'nullable|in:all,aktif,nonaktif,diblokir',
             'face' => 'nullable|in:all,registered,missing',
         ]);
 
@@ -37,7 +37,7 @@ class EmployeeController extends Controller
     {
         $filters = $request->validate([
             'q' => 'nullable|string|max:100',
-            'status' => 'nullable|in:all,aktif,nonaktif',
+            'status' => 'nullable|in:all,aktif,nonaktif,diblokir',
             'face' => 'nullable|in:all,registered,missing',
         ]);
 
@@ -84,7 +84,8 @@ class EmployeeController extends Controller
                         ->orWhere('jabatan', 'like', $term);
                 });
             })
-            ->when(($filters['status'] ?? 'all') !== 'all', fn ($query) => $query->where('status', $filters['status']))
+            ->when(in_array($filters['status'] ?? 'all', ['aktif', 'nonaktif'], true), fn ($query) => $query->where('status', $filters['status']))
+            ->when(($filters['status'] ?? 'all') === 'diblokir', fn ($query) => $query->whereNotNull('late_blocked_at'))
             ->when(($filters['face'] ?? 'all') === 'registered', fn ($query) => $query->whereHas('activeFaceReferences'))
             ->when(($filters['face'] ?? 'all') === 'missing', fn ($query) => $query->whereDoesntHave('activeFaceReferences'));
     }

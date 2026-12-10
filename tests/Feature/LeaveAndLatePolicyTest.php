@@ -262,6 +262,24 @@ class LeaveAndLatePolicyTest extends TestCase
         $this->assertFalse($this->employee->fresh()->isLateBlocked());
     }
 
+    public function test_blocked_employees_listed_with_unblock_buttons(): void
+    {
+        $other = User::factory()->create(['name' => 'Sari', 'status' => 'aktif']);
+        $other->assignRole('karyawan');
+        $this->employee->update(['late_blocked_at' => now()]);
+
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Presensi Diblokir')
+            ->assertSee(route('admin.karyawan.unblock', $this->employee));
+
+        $this->actingAs($this->admin)->get(route('admin.karyawan.index', ['status' => 'diblokir']))
+            ->assertOk()
+            ->assertSee('Budi')
+            ->assertDontSee('Sari')
+            ->assertSee(route('admin.karyawan.unblock', $this->employee));
+    }
+
     public function test_zero_disables_limits(): void
     {
         SystemSetting::set('maks_terlambat_menit', 0);

@@ -51,6 +51,7 @@
                     <option value="all" @selected(($filters['status'] ?? 'all') === 'all')>Semua status</option>
                     <option value="aktif" @selected(($filters['status'] ?? '') === 'aktif')>Aktif</option>
                     <option value="nonaktif" @selected(($filters['status'] ?? '') === 'nonaktif')>Nonaktif</option>
+                    <option value="diblokir" @selected(($filters['status'] ?? '') === 'diblokir')>Presensi diblokir</option>
                 </select>
             </div>
             <div class="form-group">
@@ -111,6 +112,12 @@
                                     <a href="{{ route('admin.karyawan.show', $emp) }}" class="btn btn-secondary" style="padding:5px 10px;font-size:.75rem;">Detail</a>
                                     <a href="{{ route('admin.face.index', $emp) }}" class="btn btn-primary" style="padding:5px 10px;font-size:.75rem;"><i class="ph ph-camera"></i> Foto</a>
                                     <a href="{{ route('admin.karyawan.edit', $emp) }}" class="btn btn-secondary" style="padding:5px 10px;font-size:.75rem;">Edit</a>
+                                    @if($emp->isLateBlocked())
+                                    <form action="{{ route('admin.karyawan.unblock', $emp) }}" method="POST" onsubmit="return confirm(@js('Buka blokir presensi ' . $emp->name . '? Jika terlambat lagi bulan ini, akses akan diblokir kembali.'));" style="margin:0;">
+                                        @csrf @method('PATCH')
+                                        <button type="submit" class="btn" style="padding:5px 10px;font-size:.75rem;border-radius:6px;border:none;background:#D1FAE5;color:#065F46;"><i class="ph ph-lock-open"></i> Buka Blokir</button>
+                                    </form>
+                                    @endif
                                     <form action="{{ route('admin.karyawan.status', $emp) }}" method="POST" onsubmit="return confirm(@js($emp->status === 'aktif' ? 'Nonaktifkan akun ' . $emp->name . '? Karyawan ini tidak akan bisa presensi atau mengajukan izin.' : 'Aktifkan kembali akun ' . $emp->name . '?'));" style="margin:0;">
                                         @csrf @method('PATCH')
                                         <input type="hidden" name="status" value="{{ $emp->status === 'aktif' ? 'nonaktif' : 'aktif' }}">

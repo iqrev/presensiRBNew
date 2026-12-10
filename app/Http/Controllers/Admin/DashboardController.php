@@ -57,6 +57,7 @@ class DashboardController extends Controller
         $lateOverLimit   = $latePolicy->employeesOverMonthlyLimit();
         $maxLatePerMonth = $latePolicy->maxPerMonth();
         $maxLateMinutes  = $latePolicy->maxMinutes();
+        $blockedEmployees = User::role('karyawan')->whereNotNull('late_blocked_at')->orderByDesc('late_blocked_at')->get();
         $lateMinutes     = $todayAttendances->mapWithKeys(fn ($att) => [$att->id => $latePolicy->minutesLate($att->attendance_time)]);
 
         // Changelog
@@ -70,7 +71,7 @@ class DashboardController extends Controller
             'totalKaryawan', 'todayStats', 'pendingLeaves',
             'failureLogs', 'todayAttendances', 'manualRequests',
             'jamMasuk', 'changelogHtml',
-            'lateOverLimit', 'maxLatePerMonth', 'maxLateMinutes', 'lateMinutes'
+            'lateOverLimit', 'maxLatePerMonth', 'maxLateMinutes', 'lateMinutes', 'blockedEmployees'
         ));
     }
 }
